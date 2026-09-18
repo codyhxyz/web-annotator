@@ -1,0 +1,294 @@
+/* WA.ui — the overlay interface, built inside a Shadow DOM so page
+ * styles can never leak in or out.
+ *
+ * Layers (all inside the shadow root):
+ *  - toolbar    (fixed pill, top center)
+ *  - canvas     (full-page pen surface)
+ *  - noteLayer  (full-page, holds sticky notes)
+ *  - menuLayer  (context menus)
+ *  - toast      (tiny status messages)
+ */
+(function () {
+  'use strict';
+
+  var COLORS = ['#fff3a3', '#b5f0a8', '#aecbfa', '#f5b8c1', '#ffd6a5'];
+
+  var host = null, root = null;
+  var toolbarEl, canvasEl, noteLayerEl, menuLayerEl, toastEl;
+  var color = COLORS[0];
+  var onToolPicked = null, onFeed = null, onToggle = null;
+
+  var CSS_TEXT = [
+    '#wa-toolbar{position:fixed;top:12px;left:50%;transform:translateX(-50%);',
+    'display:flex;align-items:center;gap:4px;padding:6px 10px;border-radius:999px;',
+    'background:#1c1c1e;color:#f5f5f7;font:13px/1.4 -apple-system,system-ui,sans-serif;',
+    'box-shadow:0 4px 24px rgba(0,0,0,.35);z-index:1;user-select:none;pointer-events:auto}',
+    '#wa-toolbar button{border:0;background:transparent;color:inherit;font:inherit;',
+    'padding:5px 9px;border-radius:8px;cursor:pointer;display:flex;align-items:center;gap:6px}',
+    '#wa-toolbar button:hover{background:rgba(255,255,255,.12)}',
+    '#wa-toolbar button.wa-active{background:#0a84ff;color:#fff}',
+    '#wa-toolbar .wa-key{font-size:10px;opacity:.55;border:1px solid rgba(255,255,255,.25);',
+    'border-radius:4px;padding:0 4px}',
+    '#wa-toolbar .wa-sep{width:1px;height:20px;background:rgba(255,255,255,.18);margin:0 4px}',
+    '.wa-swatches{display:flex;gap:4px;align-items:center}',
+    '.wa-sw{width:18px;height:18px;border-radius:50%;cursor:pointer;border:2px solid transparent}',
+    '.wa-sw.wa-on{border-color:#fff}',
+    '#wa-canvas{position:absolute;top:0;left:0;pointer-events:none}',
+    '#wa-notelayer{position:absolute;top:0;left:0;right:0;bottom:0;pointer-events:none;overflow:visible}',
+    '.wa-note{position:absolute;width:220px;background:#fff9c4;border-radius:6px;',
+    'box-shadow:0 2px 12px rgba(0,0,0,.25);pointer-events:none;font:13px/1.45 -apple-system,system-ui,sans-serif}',
+    '.wa-note.wa-selected{outline:2px solid #0a84ff}',
+    '.wa-note-bar{height:22px;background:rgba(0,0,0,.06);border-radius:6px 6px 0 0;cursor:move;',
+    'display:flex;justify-content:flex-end;align-items:center;padding:0 6px}',
+    '.wa-note-del{cursor:pointer;color:#8a6d00;font-size:16px;line-height:1;padding:0 2px}',
+    '.wa-note-del:hover{color:#c00}',
+    '.wa-note-text{width:100%;min-height:90px;border:0;background:transparent;resize:vertical;',
+    'padding:8px 10px;font:inherit;color:#222;outline:none;box-sizing:border-box}',
+    '#wa-menulayer{position:fixed;inset:0;pointer-events:none;z-index:2}',
+    '.wa-menu{position:fixed;pointer-events:auto;background:#fff;border-radius:10px;',
+    'box-shadow:0 6px 30px rgba(0,0,0,.3);padding:10px;width:240px;',
+    'font:13px/1.45 -apple-system,system-ui,sans-serif;color:#1c1c1e}',
+    '.wa-menu .wa-swatches{margin-bottom:8px}',
+    '.wa-menu .wa-sw{width:22px;height:22px}',
+    '.wa-menu textarea{width:100%;min-height:56px;border:1px solid #ddd;border-radius:6px;',
+    'padding:6px;font:inherit;box-sizing:border-box;resize:vertical;margin-bottom:8px}',
+    '.wa-menu .wa-row{display:flex;gap:6px}',
+    '.wa-menu .wa-row button{flex:1;border:1px solid #ddd;background:#f5f5f7;border-radius:6px;',
+    'padding:6px 0;font:inherit;cursor:pointer}',
+    '.wa-menu .wa-row button:hover{background:#e8e8ec}',
+    '.wa-menu .wa-row button.wa-danger{color:#c00}',
+    '#wa-toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);',
+    'background:#1c1c1e;color:#f5f5f7;padding:8px 16px;border-radius:8px;',
+    'font:13px -apple-system,system-ui,sans-serif;opacity:0;transition:opacity .2s;pointer-events:none}',
+    '#wa-toast.wa-show{opacity:1}'
+  ].join('\n');
+
+  function build(opts) {
+    onToolPicked = opts.onToolPicked;
+    onFeed = opts.onFeed;
+    onToggle = opts.onToggle;
+
+    host = document.createElement('div');
+    host.id = 'wa-root';
+    host.style.cssText = 'position:absolute;top:0;left:0;width:0;height:0;z-index:2147483647;pointer-events:none;display:none;';
+    root = host.attachShadow({ mode: 'open' });
+
+    var style = document.createElement('style');
+    style.textContent = CSS_TEXT;
+    root.appendChild(style);
+
+    canvasEl = document.createElement('canvas');
+    canvasEl.id = 'wa-canvas';
+    root.appendChild(canvasEl);
+
+    noteLayerEl = document.createElement('div');
+    noteLayerEl.id = 'wa-notelayer';
+    root.appendChild(noteLayerEl);
+
+    toolbarEl = document.createElement('div');
+    toolbarEl.id = 'wa-toolbar';
+    root.appendChild(toolbarEl);
+
+    menuLayerEl = document.createElement('div');
+    menuLayerEl.id = 'wa-menulayer';
+    root.appendChild(menuLayerEl);
+
+    toastEl = document.createElement('div');
+    toastEl.id = 'wa-toast';
+    root.appendChild(toastEl);
+
+    buildToolbar();
+    document.documentElement.appendChild(host);
+  }
+
+  function buildToolbar() {
+    var tools = [WA.tools.highlighter, WA.tools.pen, WA.tools.notes, WA.tools.eraser, WA.tools.pointer];
+    tools.forEach(function (t) {
+      var b = document.createElement('button');
+      b.setAttribute('data-tool', t.id);
+      b.title = t.label + ' (' + t.hotkey + ')';
+      var name = document.createElement('span');
+      name.textContent = t.label;
+      var key = document.createElement('span');
+      key.className = 'wa-key';
+      key.textContent = t.hotkey;
+      b.appendChild(name);
+      b.appendChild(key);
+      b.addEventListener('click', function () { onToolPicked(t.id); });
+      toolbarEl.appendChild(b);
+    });
+
+    var sep = document.createElement('div');
+    sep.className = 'wa-sep';
+    toolbarEl.appendChild(sep);
+
+    var sw = document.createElement('div');
+    sw.className = 'wa-swatches';
+    COLORS.forEach(function (c) {
+      var s = document.createElement('div');
+      s.className = 'wa-sw' + (c === color ? ' wa-on' : '');
+      s.style.backgroundColor = c;
+      s.title = 'Color';
+      s.addEventListener('click', function () {
+        color = c;
+        sw.querySelectorAll('.wa-sw').forEach(function (x) { x.classList.remove('wa-on'); });
+        s.classList.add('wa-on');
+      });
+      sw.appendChild(s);
+    });
+    toolbarEl.appendChild(sw);
+
+    var sep2 = document.createElement('div');
+    sep2.className = 'wa-sep';
+    toolbarEl.appendChild(sep2);
+
+    var feed = document.createElement('button');
+    feed.textContent = 'Feed';
+    feed.title = 'Open annotation feed';
+    feed.addEventListener('click', onFeed);
+    toolbarEl.appendChild(feed);
+
+    var close = document.createElement('button');
+    close.textContent = '×';
+    close.title = 'Hide overlay (`)';
+    close.addEventListener('click', onToggle);
+    toolbarEl.appendChild(close);
+  }
+
+  function setActiveTool(id) {
+    toolbarEl.querySelectorAll('button[data-tool]').forEach(function (b) {
+      b.classList.toggle('wa-active', b.getAttribute('data-tool') === id);
+    });
+  }
+
+  function setOpen(open) {
+    host.style.display = open ? 'block' : 'none';
+  }
+
+  function inside(e) {
+    var p = e.composedPath ? e.composedPath() : [];
+    return p.indexOf(host) !== -1;
+  }
+
+  var toastTimer = null;
+  function toast(msg) {
+    toastEl.textContent = msg;
+    toastEl.classList.add('wa-show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { toastEl.classList.remove('wa-show'); }, 1800);
+  }
+
+  function closeMenu() { menuLayerEl.innerHTML = ''; }
+
+  // Context menu for a highlight: recolor, note, copy, delete.
+  function showHighlightMenu(x, y, ann, ctx) {
+    closeMenu();
+    var menu = document.createElement('div');
+    menu.className = 'wa-menu';
+    menu.style.left = Math.min(x, window.innerWidth - 260) + 'px';
+    menu.style.top = Math.min(y, window.innerHeight - 260) + 'px';
+
+    var sw = document.createElement('div');
+    sw.className = 'wa-swatches';
+    COLORS.forEach(function (c) {
+      var s = document.createElement('div');
+      s.className = 'wa-sw' + (c === ann.color ? ' wa-on' : '');
+      s.style.backgroundColor = c;
+      s.addEventListener('click', function (ev) {
+        ev.stopPropagation();
+        ctx.mutate(function (list) {
+          var a = find(list, ann.id);
+          if (a) a.color = c;
+        });
+        ann.color = c;
+        document.querySelectorAll('span.wa-hl[data-wa-id="' + CSS.escape(ann.id) + '"]').forEach(function (sp) {
+          sp.style.backgroundColor = c;
+        });
+        sw.querySelectorAll('.wa-sw').forEach(function (el) { el.classList.remove('wa-on'); });
+        s.classList.add('wa-on');
+      });
+      sw.appendChild(s);
+    });
+    menu.appendChild(sw);
+
+    var ta = document.createElement('textarea');
+    ta.placeholder = 'Add a note…';
+    ta.value = ann.note || '';
+    menu.appendChild(ta);
+    var noteTimer = null;
+    ta.addEventListener('input', function () {
+      clearTimeout(noteTimer);
+      noteTimer = setTimeout(function () {
+        ctx.mutate(function (list) {
+          var a = find(list, ann.id);
+          if (a) a.note = ta.value;
+        });
+        ann.note = ta.value;
+      }, 600);
+    });
+    ta.addEventListener('keydown', function (e) { e.stopPropagation(); });
+    ta.addEventListener('pointerdown', function (e) { e.stopPropagation(); });
+
+    var row = document.createElement('div');
+    row.className = 'wa-row';
+    var copyB = document.createElement('button');
+    copyB.textContent = 'Copy';
+    copyB.addEventListener('click', function () {
+      if (navigator.clipboard) navigator.clipboard.writeText(ann.text).catch(function () {});
+      toast('Copied');
+    });
+    var delB = document.createElement('button');
+    delB.textContent = 'Delete';
+    delB.className = 'wa-danger';
+    delB.addEventListener('click', function () {
+      ctx.mutate(function (list) {
+        for (var i = 0; i < list.length; i++) {
+          if (list[i].id === ann.id) { list.splice(i, 1); break; }
+        }
+      });
+      WA.anchor.unwrap(ann.id);
+      closeMenu();
+    });
+    var doneB = document.createElement('button');
+    doneB.textContent = 'Done';
+    doneB.addEventListener('click', closeMenu);
+    row.appendChild(copyB);
+    row.appendChild(delB);
+    row.appendChild(doneB);
+    menu.appendChild(row);
+
+    menuLayerEl.appendChild(menu);
+    // click elsewhere closes (capture, but ignore clicks inside the menu)
+    function away(e) {
+      if (e.composedPath && e.composedPath().indexOf(menu) !== -1) return;
+      closeMenu();
+      document.removeEventListener('pointerdown', away, true);
+    }
+    setTimeout(function () {
+      document.addEventListener('pointerdown', away, true);
+    }, 0);
+  }
+
+  function find(list, id) {
+    for (var i = 0; i < list.length; i++) {
+      if (list[i].id === id) return list[i];
+    }
+    return null;
+  }
+
+  window.WA = window.WA || {};
+  WA.ui = {
+    build: build,
+    setActiveTool: setActiveTool,
+    setOpen: setOpen,
+    inside: inside,
+    toast: toast,
+    closeMenu: closeMenu,
+    showHighlightMenu: showHighlightMenu,
+    COLORS: COLORS
+  };
+  Object.defineProperty(WA.ui, 'canvas', { get: function () { return canvasEl; } });
+  Object.defineProperty(WA.ui, 'noteLayer', { get: function () { return noteLayerEl; } });
+  Object.defineProperty(WA.ui, 'host', { get: function () { return host; } });
+  Object.defineProperty(WA.ui, 'color', { get: function () { return color; } });
+})();

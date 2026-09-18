@@ -1,0 +1,28 @@
+body{font:14px/1.5 -apple-system,system-ui,"Segoe UI",sans-serif;margin:0;background:#f5f5f7;color:#1c1c1e}
+header{position:sticky;top:0;background:#fff;border-bottom:1px solid #e2e2e6;padding:14px 24px;display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+h1{font-size:18px;margin:0}
+.actions{margin-left:auto;display:flex;gap:8px;align-items:center}
+#search{padding:8px 12px;border:1px solid #d5d5da;border-radius:8px;font:inherit;width:260px}
+button{font:inherit;padding:8px 14px;border:1px solid #d5d5da;background:#fff;border-radius:8px;cursor:pointer}
+button:hover{background:#efeff2}
+main{max-width:860px;margin:0 auto;padding:20px 24px 60px}
+.page{background:#fff;border:1px solid #e2e2e6;border-radius:12px;margin-bottom:16px;overflow:hidden}
+.page-head{padding:12px 16px;border-bottom:1px solid #eee;display:flex;gap:10px;align-items:baseline}
+.page-head a{color:#0a84ff;text-decoration:none;font-weight:600;word-break:break-all}
+.page-head .count{color:#888;font-size:12px;white-space:nowrap}
+.ann{padding:12px 16px;border-bottom:1px solid #f0f0f3;display:flex;gap:12px;align-items:flex-start}
+.ann:last-child{border-bottom:0}
+.badge{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;padding:3px 8px;border-radius:6px;background:#eee;white-space:nowrap;margin-top:2px}
+.badge.highlight{background:#fff3a3}
+.badge.note{background:#ffe9a8}
+.badge.stroke{background:#dbeafe}
+.ann .body{flex:1;min-width:0}
+.ann .text{margin:0 0 4px;word-break:break-word}
+.ann blockquote{margin:0 0 4px;padding-left:10px;border-left:3px solid #ddd;color:#333}
+.ann .meta{color:#888;font-size:12px}
+.ann .warn{color:#a06a00;font-size:12px}
+.ann .ops{display:flex;gap:6px}
+.ann .ops button{padding:4px 10px;font-size:12px}
+kbd{background:#eee;border:1px solid #ddd;border-radius:4px;padding:0 5px;font:inherit}
+#empty{text-align:center;color:#888;margin-top:80px}
+mark{background:#fff3a3}

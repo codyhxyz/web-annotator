@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Web Annotator — Feed</title>
+<link rel="stylesheet" href="feed.css">
+</head>
+<body>
+<header>
+  <h1>Web Annotator</h1>
+  <div class="actions">
+    <input id="search" type="search" placeholder="Search annotations…" autocomplete="off">
+    <button id="exp-json">Export JSON</button>
+    <button id="exp-md">Export Markdown</button>
+  </div>
+</header>
+<main id="feed"></main>
+<p id="empty" hidden>No annotations yet. Press <kbd>`</kbd> on any page to start annotating.</p>
+<script src="storage.js"></script>
+<script src="export.js"></script>
+<script src="feed.js"></script>
+</body>
+</html>
