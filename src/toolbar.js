@@ -11,7 +11,7 @@
 (function () {
   'use strict';
 
-  var COLORS = ['#fff3a3', '#b5f0a8', '#aecbfa', '#f5b8c1', '#ffd6a5'];
+  var COLORS = ['#e03131', '#1971c2', '#2f9e44', '#f08c00', '#7048e8'];
 
   var host = null, root = null;
   var toolbarEl, canvasEl, noteLayerEl, menuLayerEl, toastEl;
