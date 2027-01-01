@@ -37,10 +37,10 @@
   }
 
   function onClick(e, ctx) {
-    if (WA.ui.inside(e)) return;
     var span = e.target && e.target.closest ? e.target.closest('span.wa-hl') : null;
     if (span) { markSelected(span.getAttribute('data-wa-id')); return; }
 
+    // notes live in our own UI, so look for one before ignoring it
     var path = e.composedPath ? e.composedPath() : [];
     for (var k = 0; k < path.length; k++) {
       var n = path[k];
@@ -49,6 +49,7 @@
         return;
       }
     }
+    if (WA.ui.inside(e)) return;
 
     var x = e.clientX + window.scrollX;
     var y = e.clientY + window.scrollY;
@@ -61,6 +62,7 @@
 
   function onPointerDown(e, ctx) {
     if (!selectedId) return;
+    if (WA.ui.inside(e)) return; // a note drags by its header (see notes.js)
     var ann = findAnn(ctx, selectedId);
     if (!ann || (ann.type !== 'note' && ann.type !== 'stroke')) return;
     if (e.button !== 0) return;
