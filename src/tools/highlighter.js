@@ -1,4 +1,5 @@
 /* Highlighter tool — select text, get a highlight + context menu.
+ * Click an existing highlight to get its menu back.
  *
  * Menu offers: recolor, add/edit note, copy text, delete.
  */
@@ -50,6 +51,16 @@
     WA.ui.showHighlightMenu(e.clientX, e.clientY, ann, ctx);
   }
 
+  function onClick(e, ctx) {
+    var span = e.target && e.target.closest ? e.target.closest('span.wa-hl') : null;
+    if (!span) return;
+    var id = span.getAttribute('data-wa-id');
+    var ann = ctx.annotations.filter(function (a) { return a.id === id; })[0];
+    if (!ann) return;
+    e.preventDefault(); // a highlighted link opens the menu, not the link
+    WA.ui.showHighlightMenu(e.clientX, e.clientY, ann, ctx);
+  }
+
   window.WA = window.WA || {};
   WA.tools = WA.tools || {};
   WA.tools.highlighter = {
@@ -59,6 +70,7 @@
     cursor: 'text',
     render: render,
     onMouseUp: onMouseUp,
+    onClick: onClick,
     activate: function () {},
     deactivate: function () {}
   };

@@ -7,9 +7,9 @@ See [DESIGN.md](DESIGN.md) for the principles this follows.
 
 ## Features
 
-- **Annotate** — highlighter (with recolor / note / copy / delete menu), pen,
-  sticky notes, eraser, select-and-drag pointer. Toggle with `` ` ``, tools on
-  `h` `d` `n` `e` `v`, `Cmd+Z` / `Cmd+Shift+Z` undo/redo per page.
+- **Annotate** — highlighter (with recolor / note / copy / delete menu; click a
+  highlight to get it back), pen, sticky notes, eraser, select-and-drag pointer.
+  Toggle with `` ` ``, tools on `h` `d` `n` `e` `v`, `Cmd+Z` / `Cmd+Shift+Z` undo/redo per page.
 - **Persistence** — annotations saved per page (URL normalized so tracking
   params don't fragment them), re-anchored when page text shifts, restored
   automatically on revisit. Unplaceable highlights are kept, not dropped.
