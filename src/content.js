@@ -40,7 +40,6 @@
 
   function renderAll() {
     WA.anchor.unwrapAll();
-    WA.tools.pen.sizeCanvas();
     WA.tools.pen.redraw(annotations.filter(function (a) { return a.type === 'stroke'; }));
     WA.tools.notes.clear();
     annotations.forEach(function (a) {
