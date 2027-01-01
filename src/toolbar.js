@@ -182,11 +182,21 @@
     toastTimer = setTimeout(function () { toastEl.classList.remove('wa-show'); }, 1800);
   }
 
-  function closeMenu() { menuLayerEl.innerHTML = ''; }
+  var menuFor = null;  // id of the highlight whose menu is open
+  var menuAway = null; // closes the menu on a press anywhere else
+
+  function closeMenu() {
+    menuLayerEl.innerHTML = '';
+    menuFor = null;
+    if (menuAway) document.removeEventListener('pointerdown', menuAway, true);
+    menuAway = null;
+  }
 
   // Context menu for a highlight: recolor, note, copy, delete.
   function showHighlightMenu(x, y, ann, ctx) {
+    if (menuFor === ann.id) return; // already open
     closeMenu();
+    menuFor = ann.id;
     var menu = document.createElement('div');
     menu.className = 'wa-menu';
     menu.style.left = Math.min(x, window.innerWidth - 260) + 'px';
@@ -262,14 +272,14 @@
     menu.appendChild(row);
 
     menuLayerEl.appendChild(menu);
-    // click elsewhere closes (capture, but ignore clicks inside the menu)
-    function away(e) {
+    // pressing elsewhere closes (capture, but ignore presses inside the menu)
+    var away = function (e) {
       if (e.composedPath && e.composedPath().indexOf(menu) !== -1) return;
       closeMenu();
-      document.removeEventListener('pointerdown', away, true);
-    }
+    };
+    menuAway = away;
     setTimeout(function () {
-      document.addEventListener('pointerdown', away, true);
+      if (menuAway === away) document.addEventListener('pointerdown', away, true);
     }, 0);
   }
 

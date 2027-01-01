@@ -174,7 +174,8 @@
 
   function onClick(e) {
     if (!overlayOpen || !activeTool) return;
-    if (activeTool === 'eraser') WA.tools.eraser.onClick(e, ctx);
+    if (activeTool === 'highlighter') WA.tools.highlighter.onClick(e, ctx);
+    else if (activeTool === 'eraser') WA.tools.eraser.onClick(e, ctx);
     else if (activeTool === 'pointer') WA.tools.pointer.onClick(e, ctx);
     else if (activeTool === 'notes') WA.tools.notes.onClick(e, ctx);
   }
