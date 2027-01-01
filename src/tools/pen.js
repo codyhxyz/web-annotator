@@ -62,7 +62,9 @@
 
   function onPointerDown(e, ctx) {
     if (e.button !== 0) return;
-    sizeCanvas();
+    // The page may have grown since the last stroke. Resizing a canvas
+    // clears it, so the earlier strokes have to be drawn again.
+    redraw(ctx.annotations.filter(function (a) { return a.type === 'stroke'; }));
     drawing = {
       id: WA.store.uid(),
       type: 'stroke',
