@@ -18,15 +18,18 @@
 
     var bar = document.createElement('div');
     bar.className = 'wa-note-bar';
-    var del = document.createElement('span');
+    var del = document.createElement('button');
+    del.type = 'button';
     del.className = 'wa-note-del';
     del.textContent = '×';
     del.title = 'Delete note';
+    del.setAttribute('aria-label', 'Delete note');
     bar.appendChild(del);
 
     var ta = document.createElement('textarea');
     ta.className = 'wa-note-text';
     ta.placeholder = 'Write a note…';
+    ta.setAttribute('aria-label', 'Note');
     ta.value = ann.text || '';
 
     d.appendChild(bar);

@@ -12,6 +12,7 @@
   'use strict';
 
   var COLORS = ['#e03131', '#1971c2', '#2f9e44', '#f08c00', '#7048e8'];
+  var COLOR_NAMES = ['Red', 'Blue', 'Green', 'Orange', 'Purple'];
 
   var host = null, root = null;
   var toolbarEl, canvasEl, noteLayerEl, menuLayerEl, toastEl;
@@ -31,8 +32,12 @@
     'border-radius:4px;padding:0 4px}',
     '#wa-toolbar .wa-sep{width:1px;height:20px;background:rgba(255,255,255,.18);margin:0 4px}',
     '.wa-swatches{display:flex;gap:4px;align-items:center}',
-    '.wa-sw{width:18px;height:18px;border-radius:50%;cursor:pointer;border:2px solid transparent}',
-    '.wa-sw.wa-on{border-color:#fff}',
+    '#wa-toolbar .wa-sw,.wa-menu .wa-sw{box-sizing:border-box;padding:0;border-radius:50%;cursor:pointer;',
+    'border:2px solid transparent}',
+    '#wa-toolbar .wa-sw{width:22px;height:22px}',
+    '#wa-toolbar .wa-sw.wa-on{border-color:#fff}',
+    '.wa-menu .wa-sw.wa-on{border-color:#1c1c1e}',
+    'button:focus-visible{outline:2px solid #0a84ff;outline-offset:2px}',
     '#wa-canvas{position:absolute;top:0;left:0;pointer-events:none}',
     '#wa-notelayer{position:absolute;top:0;left:0;right:0;bottom:0;pointer-events:none;overflow:visible}',
     '.wa-note{position:absolute;width:220px;background:#fff9c4;border-radius:6px;',
@@ -40,7 +45,7 @@
     '.wa-note.wa-selected{outline:2px solid #0a84ff}',
     '.wa-note-bar{height:22px;background:rgba(0,0,0,.06);border-radius:6px 6px 0 0;cursor:move;',
     'display:flex;justify-content:flex-end;align-items:center;padding:0 6px}',
-    '.wa-note-del{cursor:pointer;color:#8a6d00;font-size:16px;line-height:1;padding:0 2px}',
+    '.wa-note-del{cursor:pointer;color:#6b5500;font-size:16px;line-height:1;padding:0 4px;border:0;background:none}',
     '.wa-note-del:hover{color:#c00}',
     '.wa-note-text{width:100%;min-height:90px;border:0;background:transparent;resize:vertical;',
     'padding:8px 10px;font:inherit;color:#222;outline:none;box-sizing:border-box}',
@@ -49,7 +54,7 @@
     'box-shadow:0 6px 30px rgba(0,0,0,.3);padding:10px;width:240px;',
     'font:13px/1.45 -apple-system,system-ui,sans-serif;color:#1c1c1e}',
     '.wa-menu .wa-swatches{margin-bottom:8px}',
-    '.wa-menu .wa-sw{width:22px;height:22px}',
+    '.wa-menu .wa-sw{width:26px;height:26px}',
     '.wa-menu textarea{width:100%;min-height:56px;border:1px solid #ddd;border-radius:6px;',
     'padding:6px;font:inherit;box-sizing:border-box;resize:vertical;margin-bottom:8px}',
     '.wa-menu .wa-row{display:flex;gap:6px}',
@@ -95,6 +100,7 @@
 
     toastEl = document.createElement('div');
     toastEl.id = 'wa-toast';
+    toastEl.setAttribute('role', 'status');
     root.appendChild(toastEl);
 
     buildToolbar();
@@ -102,11 +108,43 @@
     document.documentElement.appendChild(host);
   }
 
+  // A row of color buttons. onPick(color) runs when one is chosen.
+  function swatches(current, onPick) {
+    var row = document.createElement('div');
+    row.className = 'wa-swatches';
+    row.setAttribute('role', 'group');
+    row.setAttribute('aria-label', 'Color');
+    COLORS.forEach(function (c, i) {
+      var s = document.createElement('button');
+      s.type = 'button';
+      s.className = 'wa-sw';
+      s.style.backgroundColor = c;
+      s.title = COLOR_NAMES[i];
+      s.setAttribute('aria-label', COLOR_NAMES[i]);
+      s.addEventListener('click', function () {
+        mark(c);
+        onPick(c);
+      });
+      row.appendChild(s);
+    });
+    function mark(c) {
+      row.querySelectorAll('.wa-sw').forEach(function (b, i) {
+        b.classList.toggle('wa-on', COLORS[i] === c);
+        b.setAttribute('aria-pressed', String(COLORS[i] === c));
+      });
+    }
+    mark(current);
+    return row;
+  }
+
   function buildToolbar() {
+    toolbarEl.setAttribute('role', 'toolbar');
+    toolbarEl.setAttribute('aria-label', 'Web Annotator');
     var tools = [WA.tools.highlighter, WA.tools.pen, WA.tools.notes, WA.tools.eraser, WA.tools.pointer];
     tools.forEach(function (t) {
       var b = document.createElement('button');
       b.setAttribute('data-tool', t.id);
+      b.setAttribute('aria-pressed', 'false');
       b.title = t.label + ' (' + t.hotkey + ')';
       var name = document.createElement('span');
       name.textContent = t.label;
@@ -123,21 +161,7 @@
     sep.className = 'wa-sep';
     toolbarEl.appendChild(sep);
 
-    var sw = document.createElement('div');
-    sw.className = 'wa-swatches';
-    COLORS.forEach(function (c) {
-      var s = document.createElement('div');
-      s.className = 'wa-sw' + (c === color ? ' wa-on' : '');
-      s.style.backgroundColor = c;
-      s.title = 'Color';
-      s.addEventListener('click', function () {
-        color = c;
-        sw.querySelectorAll('.wa-sw').forEach(function (x) { x.classList.remove('wa-on'); });
-        s.classList.add('wa-on');
-      });
-      sw.appendChild(s);
-    });
-    toolbarEl.appendChild(sw);
+    toolbarEl.appendChild(swatches(color, function (c) { color = c; }));
 
     var sep2 = document.createElement('div');
     sep2.className = 'wa-sep';
@@ -152,6 +176,7 @@
     var close = document.createElement('button');
     close.textContent = '×';
     close.title = 'Hide overlay (`)';
+    close.setAttribute('aria-label', 'Hide overlay');
     close.addEventListener('click', onToggle);
     toolbarEl.appendChild(close);
   }
@@ -159,6 +184,7 @@
   function setActiveTool(id) {
     toolbarEl.querySelectorAll('button[data-tool]').forEach(function (b) {
       b.classList.toggle('wa-active', b.getAttribute('data-tool') === id);
+      b.setAttribute('aria-pressed', String(b.getAttribute('data-tool') === id));
     });
   }
 
@@ -199,34 +225,25 @@
     menuFor = ann.id;
     var menu = document.createElement('div');
     menu.className = 'wa-menu';
+    menu.setAttribute('role', 'dialog');
+    menu.setAttribute('aria-label', 'Highlight options');
     menu.style.left = Math.min(x, window.innerWidth - 260) + 'px';
     menu.style.top = Math.min(y, window.innerHeight - 260) + 'px';
 
-    var sw = document.createElement('div');
-    sw.className = 'wa-swatches';
-    COLORS.forEach(function (c) {
-      var s = document.createElement('div');
-      s.className = 'wa-sw' + (c === ann.color ? ' wa-on' : '');
-      s.style.backgroundColor = c;
-      s.addEventListener('click', function (ev) {
-        ev.stopPropagation();
-        ctx.mutate(function (list) {
-          var a = find(list, ann.id);
-          if (a) a.color = c;
-        });
-        ann.color = c;
-        document.querySelectorAll('span.wa-hl[data-wa-id="' + CSS.escape(ann.id) + '"]').forEach(function (sp) {
-          sp.style.backgroundColor = c;
-        });
-        sw.querySelectorAll('.wa-sw').forEach(function (el) { el.classList.remove('wa-on'); });
-        s.classList.add('wa-on');
+    menu.appendChild(swatches(ann.color, function (c) {
+      ctx.mutate(function (list) {
+        var a = find(list, ann.id);
+        if (a) a.color = c;
       });
-      sw.appendChild(s);
-    });
-    menu.appendChild(sw);
+      ann.color = c;
+      document.querySelectorAll('span.wa-hl[data-wa-id="' + CSS.escape(ann.id) + '"]').forEach(function (sp) {
+        sp.style.backgroundColor = c;
+      });
+    }));
 
     var ta = document.createElement('textarea');
     ta.placeholder = 'Add a note…';
+    ta.setAttribute('aria-label', 'Note on this highlight');
     ta.value = ann.note || '';
     menu.appendChild(ta);
     var noteTimer = null;
