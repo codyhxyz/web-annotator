@@ -32,6 +32,9 @@
         return;
       }
     }
+    // the toolbar and menus sit on top of the page; don't erase through them
+    if (WA.ui.inside(e)) return;
+
     // pen stroke — hit test in document coordinates
     var x = e.clientX + window.scrollX;
     var y = e.clientY + window.scrollY;
