@@ -101,11 +101,13 @@
     }
     if (!ann) return;
     if (ann.type === 'highlight') {
-      var sp = document.querySelector('span.wa-hl[data-wa-id="' + CSS.escape(id) + '"]');
-      if (sp) {
-        sp.scrollIntoView({ block: 'center' });
-        sp.classList.add('wa-selected');
-        setTimeout(function () { sp.classList.remove('wa-selected'); }, 1600);
+      var spans = document.querySelectorAll('span.wa-hl[data-wa-id="' + CSS.escape(id) + '"]');
+      if (spans.length) {
+        spans[0].scrollIntoView({ block: 'center' });
+        spans.forEach(function (sp) { sp.classList.add('wa-selected'); });
+        setTimeout(function () {
+          spans.forEach(function (sp) { sp.classList.remove('wa-selected'); });
+        }, 1600);
       } else {
         WA.ui.toast('Highlight text not found on this page (kept in feed)');
       }

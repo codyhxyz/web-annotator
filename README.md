@@ -35,6 +35,7 @@ src/
   tools/               highlighter, pen, notes, eraser, pointer (one file each)
   toolbar.js           shadow-DOM UI: toolbar, canvas, notes, menus, toasts
   content.js           overlay bootstrap, keyboard, render-on-load
+  page.css             outline for the selected highlight
   background.js        opens the feed (extension icon or Feed button)
   feed.html/js/css     find & review page
   export.js            JSON + Markdown export
