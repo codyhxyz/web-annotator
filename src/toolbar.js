@@ -70,7 +70,7 @@
 
     host = document.createElement('div');
     host.id = 'wa-root';
-    host.style.cssText = 'position:absolute;top:0;left:0;width:0;height:0;z-index:2147483647;pointer-events:none;display:none;';
+    host.style.cssText = 'position:absolute;top:0;left:0;width:0;height:0;z-index:2147483647;pointer-events:none;';
     root = host.attachShadow({ mode: 'open' });
 
     var style = document.createElement('style');
@@ -98,6 +98,7 @@
     root.appendChild(toastEl);
 
     buildToolbar();
+    setOpen(false);
     document.documentElement.appendChild(host);
   }
 
@@ -161,8 +162,11 @@
     });
   }
 
+  // Only the controls come and go. Notes and drawings are the user's data
+  // and stay on the page.
   function setOpen(open) {
-    host.style.display = open ? 'block' : 'none';
+    toolbarEl.style.display = open ? 'flex' : 'none';
+    if (!open) closeMenu();
   }
 
   function inside(e) {

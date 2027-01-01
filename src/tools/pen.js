@@ -7,18 +7,25 @@
   'use strict';
 
   var drawing = null;
+  var active = false;
 
   function cv() { return WA.ui.canvas; }
 
+  // The canvas covers the whole page, so it only exists in the layout when
+  // there is something on it or the pen is in hand. It is taken out while
+  // measuring, or its own size would keep a page from ever getting shorter.
   function sizeCanvas() {
     var c = cv();
+    var de = document.documentElement;
+    c.style.display = 'none';
     var dpr = window.devicePixelRatio || 1;
-    var w = Math.max(document.documentElement.scrollWidth, window.innerWidth);
-    var h = Math.max(document.documentElement.scrollHeight, window.innerHeight);
+    var w = Math.max(de.scrollWidth, de.clientWidth);
+    var h = Math.max(de.scrollHeight, de.clientHeight);
     c.width = Math.round(w * dpr);
     c.height = Math.round(h * dpr);
     c.style.width = w + 'px';
     c.style.height = h + 'px';
+    c.style.display = 'block';
     c.getContext('2d').setTransform(dpr, 0, 0, dpr, 0, 0);
   }
 
@@ -42,6 +49,10 @@
 
   // Full redraw (used on load, resize, undo, erase).
   function redraw(strokes) {
+    if (!strokes.length && !active) {
+      cv().style.display = 'none';
+      return;
+    }
     sizeCanvas();
     var c = cv().getContext('2d');
     c.clearRect(0, 0, cv().width, cv().height);
@@ -107,17 +118,21 @@
     redraw(ctx.annotations.filter(function (a) { return a.type === 'stroke'; }));
   }
 
-  function activate() {
+  function activate(ctx) {
     var c = cv();
+    active = true;
+    onResize(ctx);
     c.style.pointerEvents = 'auto';
     c.style.cursor = 'crosshair';
   }
 
-  function deactivate() {
+  function deactivate(ctx) {
     var c = cv();
     c.style.pointerEvents = 'none';
     c.style.cursor = '';
     drawing = null;
+    active = false;
+    onResize(ctx);
   }
 
   // distance from point to segment, for eraser + pointer hit-testing
@@ -151,7 +166,6 @@
     cursor: 'crosshair',
     render: render,
     redraw: redraw,
-    sizeCanvas: sizeCanvas,
     onPointerDown: onPointerDown,
     onPointerMove: onPointerMove,
     onPointerUp: onPointerUp,
