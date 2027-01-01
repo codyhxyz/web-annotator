@@ -197,7 +197,7 @@
   }
 
   function openFeed() {
-    window.open(chrome.runtime.getURL('src/feed.html'), '_blank');
+    chrome.runtime.sendMessage({ type: 'wa:open-feed' });
   }
 
   var resizeTimer = null;
