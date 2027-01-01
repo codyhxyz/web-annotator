@@ -134,8 +134,10 @@
   }
 
   function onKeyDown(e) {
-    if (WA.ui.inside(e)) return;      // our own UI handles its keys
-    if (isTypingTarget(e.target)) return;
+    // look inside our shadow root too: a focused toolbar button shouldn't
+    // swallow shortcuts, but a note being typed in should
+    var target = e.composedPath ? e.composedPath()[0] : e.target;
+    if (isTypingTarget(target)) return;
 
     if ((e.metaKey || e.ctrlKey) && !e.altKey && e.key.toLowerCase() === 'z') {
       if (!overlayOpen) return;
