@@ -6,6 +6,7 @@
 
   var feedEl = document.getElementById('feed');
   var emptyEl = document.getElementById('empty');
+  var emptyHtml = emptyEl.innerHTML;
   var searchEl = document.getElementById('search');
   var pages = [];
   var query = '';
@@ -28,9 +29,9 @@
 
   function preview(a) {
     if (a.type === 'highlight') {
-      var t = esc(a.text);
-      if (t.length > 300) t = t.slice(0, 300) + '…';
-      var h = '<blockquote>' + t + '</blockquote>';
+      var t = a.text || '';
+      if (t.length > 300) t = t.slice(0, 300) + '…'; // cut before escaping, not mid-entity
+      var h = '<blockquote>' + esc(t) + '</blockquote>';
       if (a.note) h += '<p class="text">' + esc(a.note) + '</p>';
       if (a.unattached) h += '<p class="warn">Could not be re-attached to the current page — kept here so it is not lost.</p>';
       return h;
@@ -107,6 +108,11 @@
 
       feedEl.appendChild(section);
     });
+    if (pages.some(function (p) { return p.annotations.length; })) {
+      emptyEl.textContent = 'No annotations match “' + query + '”.';
+    } else {
+      emptyEl.innerHTML = emptyHtml;
+    }
     emptyEl.hidden = shown > 0;
   }
 
