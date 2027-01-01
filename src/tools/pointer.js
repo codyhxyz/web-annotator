@@ -21,8 +21,10 @@
   function markSelected(id) {
     clearSelection();
     selectedId = id;
-    var span = document.querySelector('span.wa-hl[data-wa-id="' + CSS.escape(id) + '"]');
-    if (span) span.classList.add('wa-selected');
+    // a highlight across bold text or links is several spans
+    document.querySelectorAll('span.wa-hl[data-wa-id="' + CSS.escape(id) + '"]').forEach(function (s) {
+      s.classList.add('wa-selected');
+    });
     var note = WA.ui.noteLayer.querySelector('.wa-note[data-wa-id="' + CSS.escape(id) + '"]');
     if (note) note.classList.add('wa-selected');
   }

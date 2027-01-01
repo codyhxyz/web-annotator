@@ -1,0 +1,6 @@
+/* The only styles the extension adds to the page itself. Everything else
+ * lives in the overlay's shadow root (see toolbar.js). */
+span.wa-hl.wa-selected {
+  outline: 2px solid #0a84ff;
+  outline-offset: 1px;
+}
